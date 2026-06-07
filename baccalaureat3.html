@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baccalauréat</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f5f0e8; --card: #ffffff; --accent: #e63946; --accent2: #457b9d;
+  --text: #1d1d1d; --muted: #6b6b6b; --border: #ddd; --radius: 14px;
+}
+body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 1.5rem 1rem 3rem; }
+h1 { font-family: 'Fredoka One', cursive; font-size: 2.4rem; color: var(--accent); text-align: center; letter-spacing: 1px; margin-bottom: 1.5rem; }
+
+.tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tab-btn { font-family: 'Nunito', sans-serif; font-size: 0.9rem; font-weight: 700; padding: 8px 20px; border-radius: 999px; border: 2px solid var(--border); background: var(--card); cursor: pointer; color: var(--muted); transition: all 0.15s; }
+.tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tab-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.game-layout { display: grid; grid-template-columns: 340px 1fr; gap: 1.5rem; align-items: start; max-width: 1000px; margin: 0 auto; }
+.card { background: var(--card); border-radius: var(--radius); border: 1.5px solid var(--border); padding: 1.25rem; }
+.card-title { font-family: 'Fredoka One', cursive; font-size: 1.2rem; color: var(--accent2); margin-bottom: 1rem; }
+
+.wheel-section { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.wheel-wrap { position: relative; width: 300px; height: 300px; }
+#wheel-canvas { display: block; }
+.pointer { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 26px; color: var(--accent); z-index: 10; line-height: 1; }
+
+.result-display { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.result-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.result-letter { font-family: 'Fredoka One', cursive; font-size: 72px; line-height: 1; color: var(--accent); min-width: 80px; text-align: center; }
+.result-letter.pop { animation: pop 0.35s ease; }
+@keyframes pop { 0%{transform:scale(0.4)} 70%{transform:scale(1.2)} 100%{transform:scale(1)} }
+
+.spin-btn { font-family: 'Fredoka One', cursive; font-size: 1.15rem; padding: 12px 36px; background: var(--accent); color: #fff; border: none; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 12px rgba(230,57,70,0.3); transition: transform 0.1s, box-shadow 0.1s; }
+.spin-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(230,57,70,0.35); }
+.spin-btn:active { transform: scale(0.97); }
+.spin-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; }
+
+.categories-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 0.5rem; }
+.cat-chip { background: #f0f6ff; border: 1.5px solid #b8d4f0; border-radius: 10px; padding: 8px 10px; font-size: 0.85rem; font-weight: 700; color: var(--accent2); display: flex; align-items: center; gap: 6px; position: relative; }
+.cat-chip input[type="text"] { border: none; background: transparent; font-family: 'Nunito', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--accent2); width: 100%; outline: none; }
+.cat-emoji { font-size: 1.1rem; }
+.cat-remove { position: absolute; right: 4px; top: 4px; background: var(--accent); color: #fff; border: none; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; cursor: pointer; display: none; align-items: center; justify-content: center; line-height: 1; }
+.cat-chip:hover .cat-remove { display: flex; }
+.add-cat-btn { border: 2px dashed #b8d4f0; border-radius: 10px; padding: 8px 10px; font-size: 0.85rem; font-weight: 700; color: var(--muted); background: transparent; cursor: pointer; font-family: 'Nunito', sans-serif; text-align: left; transition: border-color 0.15s, color 0.15s; }
+.add-cat-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+.scores-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.student-row { display: flex; align-items: center; justify-content: space-between; background: #f9f9f9; border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 10px; gap: 6px; }
+.student-name-wrap { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.sname { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score-controls { display: flex; align-items: center; gap: 5px; }
+.sc-btn { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border); background: #fff; cursor: pointer; font-size: 14px; line-height: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); transition: all 0.1s; }
+.sc-btn:hover { border-color: var(--accent); color: var(--accent); background: #fff5f5; }
+.sc-val { font-size: 16px; font-weight: 700; min-width: 22px; text-align: center; }
+.small-btn { font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700; padding: 5px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff; cursor: pointer; color: var(--muted); transition: all 0.15s; }
+.small-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.settings-layout { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+.student-list-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.student-edit-row { display: flex; align-items: center; gap: 6px; background: #f9f9f9; border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 10px; }
+.student-edit-row input { flex: 1; border: none; background: transparent; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); outline: none; }
+.del-btn { width: 22px; height: 22px; border-radius: 50%; border: none; background: #ffe0e0; color: var(--accent); cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.1s; }
+.del-btn:hover { background: var(--accent); color: #fff; }
+.add-student-row { display: flex; gap: 8px; margin-top: 4px; }
+.add-student-row input { flex: 1; border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 12px; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; outline: none; background: #fff; color: var(--text); }
+.add-student-row input:focus { border-color: var(--accent2); }
+.add-btn { font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; padding: 8px 20px; border-radius: 10px; border: none; background: var(--accent2); color: #fff; cursor: pointer; }
+.add-btn:hover { background: #2e6a8a; }
+
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin: 1rem 0; }
+.podium-step { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.podium-block { width: 90px; border-radius: 10px 10px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 8px; font-family: 'Fredoka One', cursive; color: #fff; font-size: 1.4rem; }
+.podium-name { font-size: 12px; font-weight: 700; color: var(--text); text-align: center; max-width: 90px; }
+.podium-score { font-size: 11px; color: var(--muted); }
+
+@media (max-width: 700px) {
+  .game-layout { grid-template-columns: 1fr; }
+  .wheel-wrap { width: 280px; height: 280px; }
+  .scores-grid { grid-template-columns: 1fr; }
+  .student-list-edit { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<h1>🎲 Baccalauréat</h1>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('game',this)">🎮 Jeu</button>
+  <button class="tab-btn" onclick="showTab('settings',this)">✏️ Élèves</button>
+  <button class="tab-btn" onclick="showTab('podium',this)">🏆 Podium</button>
+</div>
+
+<!-- JEU -->
+<div id="tab-game" class="tab-content active">
+  <div class="game-layout">
+    <div class="card">
+      <div class="card-title">🎡 Roue des lettres</div>
+      <div class="wheel-section">
+        <div class="wheel-wrap">
+          <div class="pointer">▼</div>
+          <canvas id="wheel-canvas" width="300" height="300"></canvas>
+        </div>
+        <div class="result-display">
+          <div class="result-label">Lettre tirée</div>
+          <div class="result-letter" id="result-letter">?</div>
+        </div>
+        <button class="spin-btn" id="spin-btn" onclick="spinWheel()">Tourner !</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+      <div class="card">
+        <div class="card-title">📋 Catégories</div>
+        <div class="categories-grid" id="categories-grid"></div>
+        <button class="add-cat-btn" style="margin-top:8px;width:100%;" onclick="addCategory()">+ Ajouter une catégorie</button>
+      </div>
+      <div class="card">
+        <div class="card-title">⭐ Points</div>
+        <div class="scores-grid" id="scores-grid"></div>
+        <div style="display:flex;gap:8px;margin-top:0.75rem;">
+          <button class="small-btn" onclick="resetScores()">Remettre à zéro</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ÉLÈVES -->
+<div id="tab-settings" class="tab-content">
+  <div class="settings-layout">
+    <div class="card">
+      <div class="card-title">👥 Gérer les élèves</div>
+      <div class="student-list-edit" id="student-list-edit"></div>
+      <div class="add-student-row" style="margin-top:12px;">
+        <input type="text" id="new-student-input" placeholder="Prénom du nouvel élève..." onkeydown="if(event.key==='Enter')addStudent()">
+        <button class="add-btn" onclick="addStudent()">Ajouter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PODIUM -->
+<div id="tab-podium" class="tab-content">
+  <div class="settings-layout">
+    <div class="card">
+      <div class="card-title">🏆 Classement</div>
+      <div id="podium-display"></div>
+      <div id="ranking-list" style="margin-top:1rem;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== DATA ===== */
+let students = ["Meloud","Sulaman","Bountouraby","Youssoufy","Adama","Ayouba","Issa","Matindje","Brandon","Fatim","Zoumana","Aleksa","Hayat","Justina","Rakib","Assetou"];
+let scores = {};
+students.forEach(s => scores[s] = 0);
+
+let categories = [
+  {emoji:"💼", label:"Métier"},
+  {emoji:"🥦", label:"Fruit / Légume"},
+  {emoji:"🐾", label:"Animal"},
+  {emoji:"🌍", label:"Pays"},
+  {emoji:"🏙️", label:"Ville"},
+  {emoji:"🎨", label:"Couleur"},
+  {emoji:"🎬", label:"Film / Série"},
+  {emoji:"⚽", label:"Sport"},
+  {emoji:"🍕", label:"Aliment"},
+  {emoji:"👗", label:"Vêtement"},
+  {emoji:"🔬", label:"Matière scolaire"},
+  {emoji:"🚗", label:"Marque / Objet"},
+];
+
+/* ===== WHEEL ===== */
+// Strategy: draw sector i with its MIDDLE at angle (rotationAngle + i*SLICE).
+// Pointer is at top = canvas angle -PI/2.
+// So the letter shown = LETTERS[i] where i satisfies:
+//   rotationAngle + i*SLICE closest to -PI/2  (modulo 2PI)
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const N = LETTERS.length; // 26
+const SLICE = (2 * Math.PI) / N;
+const COLORS = ["#e63946","#457b9d","#2a9d8f","#e76f51","#264653","#f4a261","#6a4c93","#1982c4","#8ac926","#ff595e","#6a994e","#bc6c25","#e63946","#457b9d","#2a9d8f","#e76f51","#264653","#f4a261","#6a4c93","#1982c4","#8ac926","#ff595e","#6a994e","#bc6c25","#e63946","#457b9d"];
+
+const canvas = document.getElementById("wheel-canvas");
+const ctx = canvas.getContext("2d");
+const SIZE = 300;
+const CX = SIZE / 2, CY = SIZE / 2, R = SIZE / 2 - 4;
+
+// rotationAngle = the angle of the CENTER of sector 0.
+// Starts so that A is at the top.
+let rotationAngle = -Math.PI / 2; // sector 0 center at top
+let spinning = false;
+
+function drawWheel(rot) {
+  ctx.clearRect(0, 0, SIZE, SIZE);
+
+  for (let i = 0; i < N; i++) {
+    // Center of this sector at angle: rot + i*SLICE
+    const mid = rot + i * SLICE;
+    const start = mid - SLICE / 2;
+    const end   = mid + SLICE / 2;
+
+    // Sector fill
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.arc(CX, CY, R, start, end);
+    ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Letter — placed at ~70% of radius, rotated to sector center
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(mid); // rotate to sector center
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 13px 'Nunito', sans-serif";
+    ctx.fillText(LETTERS[i], R * 0.72, 0);
+    ctx.restore();
+  }
+
+  // Center hub
+  ctx.beginPath();
+  ctx.arc(CX, CY, 16, 0, 2 * Math.PI);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,0.12)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function getLetterAtTop(rot) {
+  // Pointer is at top = canvas angle -PI/2
+  // Sector i has center at rot + i*SLICE
+  // Find i where (rot + i*SLICE) mod 2PI is closest to -PI/2 mod 2PI
+  const target = ((-Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  let best = -1, bestDist = Infinity;
+  for (let i = 0; i < N; i++) {
+    const center = ((rot + i * SLICE) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+    let dist = Math.abs(center - target);
+    if (dist > Math.PI) dist = 2 * Math.PI - dist;
+    if (dist < bestDist) { bestDist = dist; best = i; }
+  }
+  return LETTERS[best];
+}
+
+function spinWheel() {
+  if (spinning) return;
+  spinning = true;
+  document.getElementById("spin-btn").disabled = true;
+  document.getElementById("result-letter").textContent = "?";
+
+  const extraRounds = (5 + Math.floor(Math.random() * 6)) * 2 * Math.PI;
+  // Snap to a random sector center so letter is perfectly centered under pointer
+  const targetSector = Math.floor(Math.random() * N);
+  // We want: rotationAngle + targetSector*SLICE ≡ -PI/2  (mod 2PI)
+  // So final rotationAngle = -PI/2 - targetSector*SLICE
+  const finalRot = -Math.PI / 2 - targetSector * SLICE;
+  // Add enough full rotations so we spin forward
+  const currentNorm = ((rotationAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const finalNorm   = ((finalRot    % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  let delta = finalNorm - currentNorm;
+  if (delta <= 0) delta += 2 * Math.PI;
+  const totalRotation = extraRounds + delta;
+
+  const duration = 3000 + Math.random() * 1200;
+  const startAngle = rotationAngle;
+  const startTime = performance.now();
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 4);
+    rotationAngle = startAngle + totalRotation * ease;
+    drawWheel(rotationAngle);
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      rotationAngle = startAngle + totalRotation; // exact final value
+      drawWheel(rotationAngle);
+      spinning = false;
+      document.getElementById("spin-btn").disabled = false;
+      const letter = LETTERS[targetSector]; // exact — no calculation error
+      const el = document.getElementById("result-letter");
+      el.textContent = letter;
+      el.classList.remove("pop");
+      void el.offsetWidth;
+      el.classList.add("pop");
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+/* ===== CATEGORIES ===== */
+const EXTRA_EMOJIS = ["📚","🎵","🏠","💊","🐟","🌸","☀️","❄️","🎪","🍦","🏔️","🦋"];
+let emojiIdx = 0;
+
+function renderCategories() {
+  const grid = document.getElementById("categories-grid");
+  grid.innerHTML = "";
+  categories.forEach((cat, i) => {
+    const chip = document.createElement("div");
+    chip.className = "cat-chip";
+    chip.innerHTML = `<span class="cat-emoji">${cat.emoji}</span><input type="text" value="${cat.label}" onchange="categories[${i}].label=this.value" onclick="this.select()"><button class="cat-remove" onclick="removeCategory(${i})" title="Supprimer">×</button>`;
+    grid.appendChild(chip);
+  });
+}
+
+function addCategory() {
+  categories.push({emoji: EXTRA_EMOJIS[emojiIdx++ % EXTRA_EMOJIS.length], label: "Nouvelle catégorie"});
+  renderCategories();
+}
+function removeCategory(i) { categories.splice(i, 1); renderCategories(); }
+
+/* ===== SCORES ===== */
+const ACOLORS = ["#e63946","#457b9d","#2a9d8f","#e76f51","#264653","#f4a261","#6a4c93","#1982c4","#8ac926","#ff595e","#6a994e","#bc6c25","#e63946","#457b9d","#2a9d8f","#e76f51"];
+
+function renderScores() {
+  const grid = document.getElementById("scores-grid");
+  grid.innerHTML = "";
+  students.forEach((name, i) => {
+    const row = document.createElement("div");
+    row.className = "student-row";
+    row.innerHTML = `
+      <div class="student-name-wrap">
+        <div class="avatar" style="background:${ACOLORS[i % ACOLORS.length]}">${name.slice(0,2).toUpperCase()}</div>
+        <span class="sname">${name}</span>
+      </div>
+      <div class="score-controls">
+        <button class="sc-btn" onclick="updateScore(${i},-1)">−</button>
+        <span class="sc-val" id="sc-${i}">${scores[name]||0}</span>
+        <button class="sc-btn" onclick="updateScore(${i},1)">+</button>
+      </div>`;
+    grid.appendChild(row);
+  });
+}
+
+function updateScore(i, delta) {
+  const name = students[i];
+  scores[name] = Math.max(0, (scores[name]||0) + delta);
+  const el = document.getElementById("sc-" + i);
+  if (el) el.textContent = scores[name];
+}
+
+function resetScores() {
+  if (!confirm("Remettre tous les scores à zéro ?")) return;
+  students.forEach(s => scores[s] = 0);
+  renderScores();
+}
+
+/* ===== STUDENTS EDIT ===== */
+function renderStudentEdit() {
+  const list = document.getElementById("student-list-edit");
+  list.innerHTML = "";
+  students.forEach((name, i) => {
+    const row = document.createElement("div");
+    row.className = "student-edit-row";
+    row.innerHTML = `<input type="text" value="${name}" onchange="renameStudent(${i},this.value)"><button class="del-btn" onclick="removeStudent(${i})">×</button>`;
+    list.appendChild(row);
+  });
+}
+
+function renameStudent(i, newName) {
+  const sc = scores[students[i]] || 0;
+  delete scores[students[i]];
+  students[i] = newName;
+  scores[newName] = sc;
+  renderScores();
+}
+
+function removeStudent(i) {
+  if (!confirm("Supprimer " + students[i] + " ?")) return;
+  delete scores[students[i]];
+  students.splice(i, 1);
+  renderStudentEdit();
+  renderScores();
+}
+
+function addStudent() {
+  const input = document.getElementById("new-student-input");
+  const name = input.value.trim();
+  if (!name) return;
+  students.push(name);
+  scores[name] = 0;
+  input.value = "";
+  renderStudentEdit();
+  renderScores();
+}
+
+/* ===== PODIUM ===== */
+function renderPodium() {
+  const sorted = [...students].sort((a,b) => (scores[b]||0)-(scores[a]||0));
+  const top3 = sorted.slice(0,3);
+  const order = [top3[1], top3[0], top3[2]].filter(Boolean);
+  const heights = [120,160,90];
+  const podColors = ["#C0C0C0","#FFD700","#CD7F32"];
+  const medals = ["🥈","🥇","🥉"];
+  document.getElementById("podium-display").innerHTML = `<div class="podium">` +
+    order.map((name,i) => `<div class="podium-step">
+      <div class="podium-name">${name}</div>
+      <div class="podium-score">${scores[name]||0} pt</div>
+      <div class="podium-block" style="height:${heights[i]}px;background:${podColors[i]};">${medals[i]}</div>
+    </div>`).join("") + `</div>`;
+  document.getElementById("ranking-list").innerHTML = sorted.map((name,i) =>
+    `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eee;">
+      <span style="font-family:'Fredoka One',cursive;color:var(--muted);min-width:24px;">${i+1}.</span>
+      <span style="font-weight:700;flex:1;">${name}</span>
+      <span style="font-family:'Fredoka One',cursive;color:var(--accent);">${scores[name]||0} pt</span>
+    </div>`).join("");
+}
+
+/* ===== TABS ===== */
+function showTab(tab, btn) {
+  document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+  document.getElementById("tab-" + tab).classList.add("active");
+  btn.classList.add("active");
+  if (tab === "settings") renderStudentEdit();
+  if (tab === "podium") renderPodium();
+}
+
+/* ===== INIT ===== */
+drawWheel(rotationAngle);
+renderCategories();
+renderScores();
+</script>
+</body>
+</html>
